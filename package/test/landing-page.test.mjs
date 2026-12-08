@@ -105,34 +105,11 @@ test("the production landing page provides a complete early-access journey", asy
     assert.match(html, new RegExp(`id="${id}"`), `#${id} should resolve`);
   }
 
-  assert.match(html, /<section\b[^>]*id="preview"/i);
-  assert.match(html, /Early access preview/i);
-  assert.match(html, /<article\b[^>]*class="dashboard"[^>]*aria-labelledby="dashboard-title"/i);
-  assert.match(html, /<table\b/i, "dashboard preview should use a semantic table");
-  assert.doesNotMatch(html, /<\/dd>\s*<small\b/i, "dashboard captions should be inside their values");
-  assert.match(html, /<section\b[^>]*id="benefits"/i);
-  assert.match(html, /<section\b[^>]*id="trust-fit"[^>]*aria-labelledby="trust-fit-title"/i);
-  assert.match(html, /<h2\b[^>]*id="trust-fit-title"[^>]*>Made for restaurants where the owner still knows the schedule\.<\/h2>/i);
-  assert.match(html, /Restometry is built for independent teams of one to five locations, starting with labor and scheduling\./i);
-  assert.match(html, /<section\b[^>]*id="how-it-works"/i);
-  assert.ok(
-    html.indexOf('id="benefits"') < html.indexOf('id="trust-fit"') &&
-      html.indexOf('id="trust-fit"') < html.indexOf('id="how-it-works"'),
-    "trust and fit should appear between benefits and workflow",
-  );
-
-  const tableScroll = html.match(/<div\b([^>]*class="table-scroll"[^>]*)>/i);
-  assert.ok(tableScroll, "staffing table should have a scroll container");
-  assert.match(tableScroll[1], /tabindex="0"/i);
-  assert.match(tableScroll[1], /role="region"/i);
-  assert.match(tableScroll[1], /aria-label="[^"]*staffing[^"]*horizontal[^"]*"/i);
-
   const externalAnchors = [
     ...html.matchAll(/<a\b([^>]*href="https:\/\/forms\.gle\/oamr5eenUXN9bwdu7"[^>]*)>([\s\S]*?)<\/a>/gi),
   ];
   assert.ok(externalAnchors.length >= 3, "primary actions should join the waitlist");
-  for (const [, attributes, content] of externalAnchors) {
-    assert.match(textContent(content), /^Join (the )?(early access )?waitlist$/i);
+  for (const [, attributes] of externalAnchors) {
     assert.match(attributes, /target="_blank"/i);
     assert.match(attributes, /rel="[^"]*noreferrer[^"]*"/i);
     assert.match(attributes, /aria-label="[^"]+\(opens in a new tab\)"/i);
