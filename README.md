@@ -85,9 +85,13 @@ Provision the persistent remote files manually before the first deployment. The 
 
 ```sh
 export DEPLOY_WORKSPACE=/path/from/deploy-config
-mkdir -p "$DEPLOY_WORKSPACE/common/data" "$DEPLOY_WORKSPACE/common/public"
+mkdir -p "$DEPLOY_WORKSPACE/common/data" "$DEPLOY_WORKSPACE/common/public" "$DEPLOY_WORKSPACE/common/secrets"
 cp /path/to/production.env "$DEPLOY_WORKSPACE/common/.env"
 chmod 600 "$DEPLOY_WORKSPACE/common/.env"
+cp /path/to/restometry-landingpage-firebase-adminsdk.json "$DEPLOY_WORKSPACE/common/secrets/"
+# Ensure the non-root container user (UID 1001) can read the mounted service account key:
+sudo chown 1001:1001 "$DEPLOY_WORKSPACE/common/secrets/restometry-landingpage-firebase-adminsdk.json"
+sudo chmod 600 "$DEPLOY_WORKSPACE/common/secrets/restometry-landingpage-firebase-adminsdk.json"
 ```
 
 ### Production Environment Variables (`common/.env`)
@@ -97,7 +101,7 @@ chmod 600 "$DEPLOY_WORKSPACE/common/.env"
 - `NEXT_PUBLIC_GOOGLE_TAG_ID` — Optional Google Analytics measurement ID (e.g., `G-XXXXXXXXXX`).
 - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` — Cloudflare Turnstile site key (inlined at build time for the Waitlist form widget).
 - `TURNSTILE_SECRET_KEY` — Cloudflare Turnstile secret key used server-side by `POST /api/waitlist` to verify tokens against `challenges.cloudflare.com/turnstile/v0/siteverify`.
-- `FIREBASE_SERVICE_ACCOUNT_JSON` — Firebase Service Account JSON (plain JSON or base64-encoded) for server-side Cloud Firestore writes. Alternatively provide `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` (`\n`-escaped).
+- `FIREBASE_SERVICE_ACCOUNT_JSON` — Firebase Service Account JSON filename inside `common/secrets/` (e.g., `restometry-landingpage-firebase-adminsdk-fbsvc-709a049515.json`, mounted read-only at `/app/secrets`), or raw / base64-encoded JSON. Alternatively provide `GOOGLE_APPLICATION_CREDENTIALS` or `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` (`\n`-escaped).
 - `FIREBASE_WAITLIST_COLLECTION` — Optional Firestore collection name (defaults to `waitlist_applications`).
 - `FIREBASE_DATABASE_ID` — Optional Firestore database ID (defaults to `(default)`).
 - `EARLY_ACCESS_DATA_FILE` — Optional local JSONL fallback path inside the container when Firebase is not configured (defaults to `/app/data/early-access-applications.jsonl`, mounted from `common/data`). Ensure `common/data` is writable by container UID `1001` (`chown 1001:1001 "$DEPLOY_WORKSPACE/common/data"`).
@@ -113,9 +117,11 @@ The remote layout is:
     .env
     data/
     public/
+    secrets/
+      restometry-landingpage-firebase-adminsdk-*.json
   build/
   current/
   previous/
 ```
 
-`build/`, `current/`, and `previous/` are release directories. `common/.env`, `common/data/`, and `common/public/` are persistent. Files in `common/public/` (such as `restometry-logo.png` and `favicon.svg`) are copied into the Next.js image during deployment, while editorial photography imported from `package/src/assets/` and generated Open Graph images are bundled directly into the Next.js build.
+`build/`, `current/`, and `previous/` are release directories. `common/.env`, `common/data/`, `common/public/`, and `common/secrets/` are persistent. `common/secrets/` is mounted read-only at `/app/secrets:ro` inside the container, and `scripts/deploy-remote.sh` fails fast before switching releases if `FIREBASE_SERVICE_ACCOUNT_JSON` or `GOOGLE_APPLICATION_CREDENTIALS` references a `.json` file missing from `common/secrets/`. Non-secret Firebase CLI config files (`firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`) remain tracked in Git and are excluded from the Docker image via `.dockerignore`. Files in `common/public/` (such as `restometry-logo.png` and `favicon.svg`) are copied into the Next.js image during deployment, while editorial photography imported from `package/src/assets/` and generated Open Graph images are bundled directly into the Next.js build.

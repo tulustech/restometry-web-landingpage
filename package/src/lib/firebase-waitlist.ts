@@ -41,6 +41,8 @@ function resolveCandidateJsonStrings(raw: string): string[] {
     const fileCandidates = [
       path.resolve(/*turbopackIgnore: true*/ process.cwd(), trimmed),
       path.resolve(/*turbopackIgnore: true*/ process.cwd(), "..", trimmed),
+      path.resolve(/*turbopackIgnore: true*/ process.cwd(), "secrets", trimmed),
+      path.resolve(/*turbopackIgnore: true*/ process.cwd(), "..", "secrets", trimmed),
       path.resolve(/*turbopackIgnore: true*/ process.cwd(), "data", trimmed),
     ];
     for (const filePath of fileCandidates) {

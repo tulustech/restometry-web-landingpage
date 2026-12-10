@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer as createHttpServer } from "node:http";
 import { createServer } from "node:net";
 import os from "node:os";
@@ -506,6 +506,13 @@ test("waitlist API persists submissions to Firebase Cloud Firestore and handles 
   assert.ok(firestoreAddr && typeof firestoreAddr === "object");
   t.after(() => new Promise((resolve) => mockFirestore.close(() => resolve())));
 
+  const secretTempDir = await mkdtemp(path.join(os.tmpdir(), "restometry-firebase-sa-"));
+  const serviceAccountPath = path.join(secretTempDir, "mock-firebase-adminsdk.json");
+  await writeFile(serviceAccountPath, JSON.stringify({ project_id: "restometry-demo" }), "utf8");
+  t.after(async () => {
+    await rm(secretTempDir, { recursive: true, force: true });
+  });
+
   const port = await availablePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const server = spawn(
@@ -517,12 +524,12 @@ test("waitlist API persists submissions to Firebase Cloud Firestore and handles 
         ...process.env,
         NEXT_TELEMETRY_DISABLED: "1",
         NEXT_PUBLIC_SITE_URL: "https://restometry.com",
-        FIREBASE_SERVICE_ACCOUNT_JSON: "",
+        FIREBASE_SERVICE_ACCOUNT_JSON: serviceAccountPath,
+        FIREBASE_PROJECT_ID: "",
         FIREBASE_CLIENT_EMAIL: "",
         FIREBASE_PRIVATE_KEY: "",
         GOOGLE_APPLICATION_CREDENTIALS: "",
         TURNSTILE_SECRET_KEY: "",
-        FIREBASE_PROJECT_ID: "restometry-demo",
         FIRESTORE_EMULATOR_HOST: `127.0.0.1:${firestoreAddr.port}`,
       },
       stdio: "ignore",

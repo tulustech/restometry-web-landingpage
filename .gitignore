@@ -118,6 +118,7 @@ dist
 
 # Firebase cache & service account credentials
 .firebase/
+secrets/
 *-firebase-adminsdk-*.json
 *service-account*.json
 
