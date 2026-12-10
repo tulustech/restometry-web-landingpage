@@ -1,8 +1,17 @@
 .git
 .env
+.env.*
 .deploy-image
 data
+secrets
 public
+.firebase
+*-firebase-adminsdk-*.json
+*service-account*.json
+firebase.json
+.firebaserc
+firestore.rules
+firestore.indexes.json
 node_modules
 package/node_modules
 package/.next

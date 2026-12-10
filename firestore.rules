@@ -1,0 +1,17 @@
+rules_version = '2';
+
+// Assumed Data Model (server-only access):
+// Collection: waitlist_applications (doc ID: 40-char hex SHA-256 of normalizedEmail)
+// Contains business contact PII (fullName, businessEmail, normalizedEmail,
+// companyName, biggestChallenge) plus validated waitlist metadata.
+// All reads and writes are performed strictly server-side by Next.js using
+// Firebase Service Account credentials (which bypass client Security Rules).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Deny all client-side reads and writes across every collection and subcollection.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

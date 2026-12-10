@@ -88,9 +88,14 @@ REMOTE
 rsync --archive --delete --compress \
   --exclude='.git/' \
   --exclude='.env' \
+  --exclude='.env.*' \
+  --exclude='*-firebase-adminsdk-*.json' \
+  --exclude='*service-account*.json' \
+  --exclude='.firebase/' \
   --exclude='.deploy-image' \
   --exclude='node_modules/' \
   --exclude='/data/' \
+  --exclude='/secrets/' \
   --exclude='/public/' \
   -e 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes' \
   ./ "$DEPLOY_USERNAME@$DEPLOY_HOSTNAME:$DEPLOY_WORKSPACE/build/"

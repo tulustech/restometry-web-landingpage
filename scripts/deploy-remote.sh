@@ -35,10 +35,75 @@ case "$app_image" in *[!A-Za-z0-9_./:-]*|'') fail "invalid image name" ;; esac
 [ -d "$build" ] || fail "missing synchronized build directory: $build"
 [ ! -e "$previous" ] || fail "previous release exists; resolve it before deploying"
 
+check_credential_env_file() {
+  var_name=$1
+  raw_val=$(awk -v key="$var_name" '
+    /^[ \t]*#/ { next }
+    {
+      line = $0
+      sub(/\r$/, "", line)
+      sub(/^[ \t]*/, "", line)
+      if (index(line, "export ") == 1) {
+        line = substr(line, 8)
+        sub(/^[ \t]*/, "", line)
+      }
+      if (index(line, key "=") == 1) {
+        val = substr(line, length(key) + 2)
+      }
+    }
+    END { print val }
+  ' "$common/$env_file")
+
+  clean_val=$(printf '%s' "$raw_val" | sed -e 's/^[ 	]*//' -e 's/[ 	]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\\(.*\\)'\$/\\1/")
+
+  case "$clean_val" in
+    ''|'{'*) return 0 ;;
+    *.json) ;;
+    *) return 0 ;;
+  esac
+
+  case "$clean_val" in
+    *'..'*)
+      fail "$var_name in $common/$env_file must not contain '..'"
+      ;;
+    /app/secrets/*)
+      rel=${clean_val#/app/secrets/}
+      [ -f "$common/secrets/$rel" ] || fail "missing credential file for $var_name in $common/secrets/"
+      ;;
+    /app/data/*)
+      rel=${clean_val#/app/data/}
+      [ -f "$common/data/$rel" ] || fail "missing credential file for $var_name in $common/data/"
+      ;;
+    /*)
+      fail "$var_name in $common/$env_file must be a filename in $common/secrets/ or start with /app/secrets/"
+      ;;
+    secrets/*)
+      rel=${clean_val#secrets/}
+      [ -f "$common/secrets/$rel" ] || fail "missing credential file for $var_name in $common/secrets/"
+      ;;
+    ./*)
+      rel=${clean_val#./}
+      [ -f "$common/secrets/$rel" ] || [ -f "$common/data/$rel" ] || fail "missing credential file for $var_name in $common/secrets/"
+      ;;
+    *)
+      [ -f "$common/secrets/$clean_val" ] || [ -f "$common/data/$clean_val" ] || fail "missing credential file for $var_name in $common/secrets/"
+      ;;
+  esac
+}
+
+check_credential_env_file FIREBASE_SERVICE_ACCOUNT_JSON
+check_credential_env_file GOOGLE_APPLICATION_CREDENTIALS
+
 rm -rf "$build/$env_file"
 ln -sfn "../common/$env_file" "$build/$env_file"
 rm -rf "$build/data"
 ln -sfn "../common/data" "$build/data"
+rm -rf "$build/secrets"
+if [ -d "$common/secrets" ]; then
+  ln -sfn "../common/secrets" "$build/secrets"
+else
+  mkdir -p "$build/secrets"
+fi
 rm -rf "$build/package/public"
 mkdir -p "$build/package/public"
 cp -R "$common/public/." "$build/package/public/"
