@@ -1,4 +1,67 @@
-# restometry-www-landingpage
+# Restometry Web Platform (`restometry.com`)
+
+Market-validation, SEO, and lead-qualification website for **Restometry** — Workforce & Payroll Management Software Built for Restaurants.
+
+## Architecture & Routes
+
+Built with Next.js 16.5 (App Router, `output: "standalone"`), React 19, Tailwind CSS v4, and TypeScript.
+
+### Public Pages
+- `/` — Problem-centric homepage showing the operational pain points Restometry solves, an interactive "Today vs. Solved" transformation showcase, live Concept Preview, Telegram & AI assistant (MCP-ready) preview, latest SQLite-tracked articles, Waitlist & Founding Restaurant Program form, and FAQ accordion (`Organization`, `WebSite`, `FAQPage` JSON-LD).
+- `/restaurant-payroll-software-philippines` — Dedicated Philippines restaurant payroll SEO landing page.
+- `/articles`, `/articles/[slug]`, `/articles/topic/[topic]` — SEO-ready articles framework with author profiles, topic archives, published dates, `Article` JSON-LD, and server-side SQLite view counter.
+- `/who-its-for` — Buyer segments (multi-branch owners, restaurant groups, franchises, QSR, full-service, ops directors, HR/payroll managers) and positioning clarity.
+- `/free-tools` — Scalable hub for 6 upcoming operational calculators (Labor Cost, Manpower Requirements, Service Charge, Overtime, Payroll, Prime Cost).
+- `/about` — Brand mission, product stage transparency, and principles.
+- `/waitlist` — Dedicated 2-step Waitlist & Founding Client application page (supports `?interest=<feature-key>` pre-selection).
+- `/privacy` — Plain-language Privacy Policy linked from form consent.
+
+### SEO & Technical Endpoints
+- `/sitemap.xml` — Dynamically generated XML sitemap of all public routes.
+- `/robots.txt` — Crawler rules allowing public routes, disallowing `/api/`, and pointing to `sitemap.xml`.
+- `/opengraph-image` & `/twitter-image` — Dynamically generated 1200x630 brand social sharing cards.
+- Redirects configured in `package/next.config.ts`: `/early-access` -> `/waitlist`, `/solutions` and `/solutions/:path*` -> `/#before-after`, `/features` -> `/#before-after`, `/pricing` -> `/waitlist`.
+
+### Waitlist Lead Persistence (`POST /api/waitlist`, alias `POST /api/early-access`)
+- Validates all 12 required qualification fields plus privacy consent.
+- Includes honeypot spam check, minimum fill-time bot guard, IP rate limiting, and duplicate business-email / idempotency-token protection.
+- Captures session attribution (`landingPage`, `referrerHost`, `utm_*`, `submittedFromPath`) without sending any PII to analytics platforms.
+- Never reports success unless persistence is confirmed:
+  - **Firebase Cloud Firestore (Recommended):** Set `FIREBASE_SERVICE_ACCOUNT_JSON` (raw JSON or base64-encoded service account key), or set `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY`. Writes server-side via the official Firestore REST API v1 with atomic duplicate-email detection (`409 ALREADY_EXISTS` keyed by SHA-256 of normalized email), so your Firestore security rules can stay completely closed (`allow read, write: if false;`).
+  - **Optional Webhook:** Set `EARLY_ACCESS_WEBHOOK_URL` (and optional `EARLY_ACCESS_WEBHOOK_SECRET` bearer token) to also forward confirmed submissions to Telegram/Slack/CRM.
+  - **Local Fallback Store:** When Firebase and webhook env vars are not set, persists NDJSON records to `EARLY_ACCESS_DATA_FILE` (default `/app/data/early-access-applications.jsonl` in Docker, `package/data/early-access-applications.jsonl` locally).
+
+### PII-Free Analytics Events
+Uses existing `NEXT_PUBLIC_GOOGLE_TAG_ID` (Google Analytics `gtag`) and dispatches `restometry:analytics` browser events with zero PII:
+- `early_access_cta_clicked`
+- `early_access_application_started`
+- `early_access_application_completed`
+- `solution_page_visited`
+- `feature_interest_selected`
+- `paid_pilot_interest_indicated`
+
+## Local Development & Verification
+
+```sh
+cd package
+npm ci
+npm run dev
+```
+
+Run checks:
+
+```sh
+cd package
+npx tsc --noEmit
+npm run lint
+npm test
+```
+
+Run deployment script test from repo root:
+
+```sh
+sh tests/deploy-remote.test.sh
+```
 
 ## Deployment
 
@@ -27,6 +90,21 @@ cp /path/to/production.env "$DEPLOY_WORKSPACE/common/.env"
 chmod 600 "$DEPLOY_WORKSPACE/common/.env"
 ```
 
+### Production Environment Variables (`common/.env`)
+
+- `APP_PORT` — Host port mapped to container port 3000 (default `3000`).
+- `NEXT_PUBLIC_SITE_URL` — Canonical site origin (e.g., `https://restometry.com`).
+- `NEXT_PUBLIC_GOOGLE_TAG_ID` — Optional Google Analytics measurement ID (e.g., `G-XXXXXXXXXX`).
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` — Cloudflare Turnstile site key (inlined at build time for the Waitlist form widget).
+- `TURNSTILE_SECRET_KEY` — Cloudflare Turnstile secret key used server-side by `POST /api/waitlist` to verify tokens against `challenges.cloudflare.com/turnstile/v0/siteverify`.
+- `FIREBASE_SERVICE_ACCOUNT_JSON` — Firebase Service Account JSON (plain JSON or base64-encoded) for server-side Cloud Firestore writes. Alternatively provide `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` (`\n`-escaped).
+- `FIREBASE_WAITLIST_COLLECTION` — Optional Firestore collection name (defaults to `waitlist_applications`).
+- `FIREBASE_DATABASE_ID` — Optional Firestore database ID (defaults to `(default)`).
+- `EARLY_ACCESS_DATA_FILE` — Optional local JSONL fallback path inside the container when Firebase is not configured (defaults to `/app/data/early-access-applications.jsonl`, mounted from `common/data`). Ensure `common/data` is writable by container UID `1001` (`chown 1001:1001 "$DEPLOY_WORKSPACE/common/data"`).
+- `ARTICLE_VIEWS_DB_FILE` — Optional override for the SQLite article view counter database path (defaults to `/app/data/restometry-articles.sqlite`, persisted in `common/data`).
+- `EARLY_ACCESS_WEBHOOK_URL` — Optional HTTPS webhook URL to receive early access submissions.
+- `EARLY_ACCESS_WEBHOOK_SECRET` — Optional bearer secret sent in `Authorization: Bearer <secret>` header to the webhook.
+
 The remote layout is:
 
 ```text
@@ -40,80 +118,4 @@ The remote layout is:
   previous/
 ```
 
-`build/`, `current/`, and `previous/` are release directories. `common/.env`, `common/data/`, and `common/public/` are persistent. `APP_PORT` and `NEXT_PUBLIC_SITE_URL` are supplied by `common/.env`. Files in `common/public/` are copied into the Next.js image during deployment, so asset changes require a redeployment.
-
-
-Restometry – Feature List
-Phase 1
-Smart Scheduling (Basic Version)
-	•	Create shifts manually:
-	•	Role (e.g. waiter, cook, barista)
-	•	Time-in, Time-out
-	•	System suggests:
-	•	Recommended staff count per hour based on historical sales
-	•	Warnings if labor cost is exceeding thresholds
-Why: Immediate benefit—saves time and prevents costly overstaffing.
-⸻
-Attendance Tracking (Basic)
-	•	Manual attendance log:
-	•	Time-in, Time-out
-	•	Overtime hours
-	•	Exportable report for payroll reference
-
-Why: Connects schedule planning to real-life attendance and costs.
-⸻
-Labor Cost Calculator
-•	Simple dashboard:
-•	Total labor cost for a day/week
-•	Labor cost as % of sales
-•	Alert if labor % exceeds target threshold (e.g. 30%)
-Why: The #1 KPI restaurant owners care about is labor % vs sales.
-⸻
-Simple Dashboard Home
-•	High-level summary:
-•	Today’s sales (from imported POS data)
-•	Today’s scheduled labor cost
-•	Labor % vs sales
-•	Notifications (e.g. “Tomorrow looks under-staffed”)
-Why: Restaurant owners want a quick snapshot, not endless screens.
-⸻
-Daily Sales Entry & Update
-•	Manually post daily sales figures
-•	Edit/update sales for any previous day
-•	Validation to prevent duplicate entries
-•	Changes reflected instantly in dashboards and labor calculations
-
-Why: Enables accurate tracking even if POS data import is unavailable or delayed.
-⸻
-Phase 2
-POS Sales Data Import
-•	Simple CSV import from POS (daily sales totals by hour)
-•	Future upgrade: direct API integration to POS systems
-•	Minimal mapping screen:
-•	“Sales Date”
-•	“Total Sales”
-•	“Hourly Sales (optional)”
-Why: Everything in labor optimization starts with knowing sales patterns.
-⸻
-Multi-Branch Support (Optional MVP Scope)
-•	Toggle between branches
-•	View separate dashboards
-•	Aggregate labor cost % across all branches
-Why: Many restaurant owners run 2-3 stores and want an “all-up” view.
-⸻
-User Management
-•	Basic roles:
-•	Owner/Admin
-•	Manager (limited access)
-•	Login system
-
-Why: Keep it secure, especially for multi-branch users.
-⸻
-Performance Overview (Basic)
-•	Staff roster with:
-•	Total hours worked
-•	Absences/tardiness count
-•	Optional manual input:
-•	Notes about performance
-
-Why: Even minimal tracking helps managers spot unreliable staff.
+`build/`, `current/`, and `previous/` are release directories. `common/.env`, `common/data/`, and `common/public/` are persistent. Files in `common/public/` (such as `restometry-logo.png` and `favicon.svg`) are copied into the Next.js image during deployment, while editorial photography imported from `package/src/assets/` and generated Open Graph images are bundled directly into the Next.js build.

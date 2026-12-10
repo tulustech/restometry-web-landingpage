@@ -116,8 +116,10 @@ dist
 # DynamoDB Local files
 .dynamodb/
 
-# Firebase cache directory
+# Firebase cache & service account credentials
 .firebase/
+*-firebase-adminsdk-*.json
+*service-account*.json
 
 # TernJS port file
 .tern-port
@@ -140,6 +142,7 @@ vite.config.ts.timestamp-*
 
 data/*
 !data/index.html
+package/data/*
 
 .vscode
 
