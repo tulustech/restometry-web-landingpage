@@ -38,6 +38,7 @@ test -L "$workspace/current/secrets"
 test -f "$workspace/current/secrets/restometry-firebase-adminsdk.json"
 grep -F -- '-f package/docker-compose.yml' "$docker_log" >/dev/null
 grep -F -- 'exec -T landing-page node -e' "$docker_log" >/dev/null
+grep -F -- 'fs.accessSync("/app/data"' "$docker_log" >/dev/null
 
 # 2. Deploy fails fast when FIREBASE_SERVICE_ACCOUNT_JSON references a missing .json file
 mkdir -p "$workspace/build/package/public"

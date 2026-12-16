@@ -8,6 +8,20 @@ const SAFE_SLUG_PATTERN = /^[a-z0-9-]+$/;
 let cachedDb: SqliteDatabaseSync | null = null;
 let cachedDbPath = "";
 let initializedCliDbPath = "";
+const loggedErrors = new Set<string>();
+
+function logSqliteError(context: string, dbPath: string, error: unknown): void {
+  const err = error as NodeJS.ErrnoException | undefined;
+  const code = err?.code ?? "ERR";
+  const message = err?.message ?? String(error);
+  const key = `${context}:${dbPath}:${code}:${message}`;
+  if (loggedErrors.has(key)) return;
+  loggedErrors.add(key);
+  const uid = typeof process.getuid === "function" ? process.getuid() : "unknown";
+  console.error(
+    `[article-views] ${context} failed (path=${dbPath}, uid=${uid}, node=${process.version}): ${code} ${message}`,
+  );
+}
 
 const SCHEMA_SQL = `
 PRAGMA journal_mode = WAL;
@@ -61,7 +75,8 @@ function getBuiltinDatabase(): SqliteDatabaseSync | null {
     cachedDb = db;
     cachedDbPath = dbPath;
     return db;
-  } catch {
+  } catch (error) {
+    logSqliteError("node:sqlite open/init", dbPath, error);
     return null;
   }
 }
@@ -79,9 +94,10 @@ function runSqliteCli(sql: string): string | null {
     }
     return execFileSync("sqlite3", ["-batch", "-noheader", dbPath, sql], {
       encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
+      stdio: ["ignore", "pipe", "pipe"],
     });
-  } catch {
+  } catch (error) {
+    logSqliteError("sqlite3 CLI", dbPath, error);
     return null;
   }
 }
@@ -110,7 +126,9 @@ export function incrementArticleView(slug: string): number {
         .get(slug, now);
 
       return typeof row?.views === "number" ? row.views : Number(row?.views ?? 0);
-    } catch {
+    } catch (error) {
+      logSqliteError("incrementArticleView", resolveSqliteDbPath(), error);
+      cachedDb = null;
       return 0;
     }
   }
@@ -138,7 +156,9 @@ export function getArticleViews(slug: string): number {
     try {
       const row = db.prepare("SELECT views FROM article_views WHERE slug = ?").get(slug);
       return typeof row?.views === "number" ? row.views : Number(row?.views ?? 0);
-    } catch {
+    } catch (error) {
+      logSqliteError("getArticleViews", resolveSqliteDbPath(), error);
+      cachedDb = null;
       return 0;
     }
   }
@@ -175,8 +195,9 @@ export function getAllArticleViews(slugs: ReadonlyArray<string>): Record<string,
           result[row.slug] = typeof row.views === "number" ? row.views : Number(row.views ?? 0);
         }
       }
-    } catch {
-      // Return zeroed defaults if storage is unavailable.
+    } catch (error) {
+      logSqliteError("getAllArticleViews", resolveSqliteDbPath(), error);
+      cachedDb = null;
     }
     return result;
   }

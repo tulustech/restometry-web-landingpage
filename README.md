@@ -86,6 +86,8 @@ Provision the persistent remote files manually before the first deployment. The 
 ```sh
 export DEPLOY_WORKSPACE=/path/from/deploy-config
 mkdir -p "$DEPLOY_WORKSPACE/common/data" "$DEPLOY_WORKSPACE/common/public" "$DEPLOY_WORKSPACE/common/secrets"
+# Ensure the non-root container user (UID 1001) can write SQLite article views and fallback logs to common/data:
+sudo chown -R 1001:1001 "$DEPLOY_WORKSPACE/common/data"
 cp /path/to/production.env "$DEPLOY_WORKSPACE/common/.env"
 chmod 600 "$DEPLOY_WORKSPACE/common/.env"
 cp /path/to/restometry-landingpage-firebase-adminsdk.json "$DEPLOY_WORKSPACE/common/secrets/"
