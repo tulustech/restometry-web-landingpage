@@ -286,11 +286,26 @@ test("production site serves problem-centric homepage, MCP integration, SQLite a
     }
   }
 
-  // 4. Articles framework & SQLite server-side view counter
+  // 4. Articles framework & protected SQLite server-side view counter
   const targetSlug = "mcp-and-telegram-agents-for-restaurant-operations";
   const articleUrl = `${baseUrl}/articles/${targetSlug}`;
+  const browserUa =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-  const firstViewRes = await fetch(articleUrl);
+  // Bot / crawler request must NOT increment the SQLite counter
+  const botRes = await fetch(articleUrl, {
+    headers: { "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" },
+  });
+  assert.equal(botRes.status, 200);
+  assert.match(await botRes.text(), /data-article-views="0"/);
+
+  // First real human browser view increments counter to 1
+  const firstViewRes = await fetch(articleUrl, {
+    headers: {
+      "user-agent": browserUa,
+      "cf-connecting-ip": "203.0.113.10",
+    },
+  });
   assert.equal(firstViewRes.status, 200);
   const firstViewHtml = await firstViewRes.text();
   assert.match(firstViewHtml, /data-article-views="1"/);
@@ -302,15 +317,34 @@ test("production site serves problem-centric homepage, MCP integration, SQLite a
   assert.ok(firstArticleVisible.includes("AI & Automation"));
   assert.equal(firstArticleVisible.includes("\u2014"), false, "article should have zero em-dashes");
 
-  // Prefetch request must NOT increment the SQLite counter
+  // Refreshing the same article from the same visitor must NOT increment within the 24h window
+  const refreshRes = await fetch(articleUrl, {
+    headers: {
+      "user-agent": browserUa,
+      "cf-connecting-ip": "203.0.113.10",
+    },
+  });
+  assert.equal(refreshRes.status, 200);
+  assert.match(await refreshRes.text(), /data-article-views="1"/);
+
+  // Prefetch request (even from a new visitor) must NOT increment the SQLite counter
   const prefetchRes = await fetch(articleUrl, {
-    headers: { purpose: "prefetch" },
+    headers: {
+      "user-agent": browserUa,
+      "cf-connecting-ip": "203.0.113.20",
+      purpose: "prefetch",
+    },
   });
   assert.equal(prefetchRes.status, 200);
   assert.match(await prefetchRes.text(), /data-article-views="1"/);
 
-  // Second real view increments SQLite counter to 2
-  const secondViewRes = await fetch(articleUrl);
+  // Second distinct human visitor increments SQLite counter to 2
+  const secondViewRes = await fetch(articleUrl, {
+    headers: {
+      "user-agent": browserUa,
+      "cf-connecting-ip": "203.0.113.20",
+    },
+  });
   assert.equal(secondViewRes.status, 200);
   assert.match(await secondViewRes.text(), /data-article-views="2"/);
 
