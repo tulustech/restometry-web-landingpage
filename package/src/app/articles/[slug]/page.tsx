@@ -15,9 +15,11 @@ import {
   getArticleAuthor,
 } from "@/data/articles";
 import {
+  buildArticleVisitorKey,
   getAllArticleViews,
   getArticleViews,
-  incrementArticleView,
+  recordArticleView,
+  shouldCountArticleView,
 } from "@/lib/article-views-db";
 import {
   buildArticleJsonLd,
@@ -70,14 +72,11 @@ export default async function ArticleDetailPage({
   }
 
   const reqHeaders = await headers();
-  const isPrefetch =
-    reqHeaders.get("next-router-prefetch") === "1" ||
-    reqHeaders.get("purpose") === "prefetch" ||
-    reqHeaders.get("sec-purpose") === "prefetch";
-
-  const viewCount = isPrefetch
-    ? getArticleViews(article.slug)
-    : incrementArticleView(article.slug);
+  const viewCount = shouldCountArticleView(reqHeaders)
+    ? recordArticleView(article.slug, {
+        visitorKey: buildArticleVisitorKey(reqHeaders),
+      })
+    : getArticleViews(article.slug);
 
   const author = getArticleAuthor(article.authorId);
   const topics = article.topicSlugs
