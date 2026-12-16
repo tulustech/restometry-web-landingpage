@@ -152,6 +152,12 @@ while [ "$attempt" -lt 30 ]; do
     APP_IMAGE="$(cat .deploy-image)" docker compose -f package/docker-compose.yml --project-name "$project" --env-file "$env_file" ps --status running --services | grep -Fx "$service" >/dev/null &&
       APP_IMAGE="$(cat .deploy-image)" docker compose -f package/docker-compose.yml --project-name "$project" --env-file "$env_file" exec -T "$service" node -e 'fetch("http://127.0.0.1:3000/").then(response => process.exit(response.ok ? 0 : 1), () => process.exit(1))'
   ); then
+    if ! (
+      cd "$current"
+      APP_IMAGE="$(cat .deploy-image)" docker compose -f package/docker-compose.yml --project-name "$project" --env-file "$env_file" exec -T "$service" node -e 'const fs = require("node:fs"); fs.accessSync("/app/data", fs.constants.W_OK);'
+    ); then
+      echo "warning: /app/data is not writable by container UID 1001; SQLite article view counter will not persist. Fix on host: sudo chown -R 1001:1001 $common/data" >&2
+    fi
     rm -rf "$previous"
     echo "deployment succeeded: $app_image"
     exit 0
