@@ -6,6 +6,7 @@ import {
   ARTICLE_TOPICS_BY_SLUG,
   ARTICLES,
   getArticlesByTopic,
+  isIndexableTopic,
 } from "@/data/articles";
 import { getAllArticleViews } from "@/lib/article-views-db";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/site";
@@ -22,9 +23,10 @@ export async function generateMetadata({
   if (!topic) return {};
 
   return buildPageMetadata({
-    title: `${topic.label} Articles for Restaurants`,
+    title: `${topic.label} Guides`,
     description: topic.description,
     path: `/articles/topic/${topic.slug}`,
+    noIndex: !isIndexableTopic(topic.slug),
   });
 }
 

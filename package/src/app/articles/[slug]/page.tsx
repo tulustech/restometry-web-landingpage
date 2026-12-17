@@ -40,7 +40,7 @@ export async function generateMetadata({
 
   const author = getArticleAuthor(article.authorId);
   const base = buildPageMetadata({
-    title: article.title,
+    title: article.seoTitle ?? article.title,
     description: article.description,
     path: `/articles/${article.slug}`,
     keywords: article.keywords,
@@ -100,6 +100,9 @@ export default async function ArticleDetailPage({
           slug: article.slug,
           title: article.title,
           description: article.description,
+          imageUrl: article.coverImage.src,
+          imageWidth: article.coverImage.width,
+          imageHeight: article.coverImage.height,
           authorName: author.name,
           authorUrl: author.profilePath,
           authorImage: author.avatar,

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { createServer as createHttpServer } from "node:http";
+import { createServer as createHttpServer, request as httpRequest } from "node:http";
 import { createServer } from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -159,13 +159,25 @@ test("production site serves problem-centric homepage, MCP integration, SQLite a
   assert.match(homeHtml, /<main\b[^>]*data-restometry-page="landing"/i);
   assert.match(
     homeHtml,
-    /<title>Restaurant Workforce (&amp;|&) Payroll Management Software \| Restometry<\/title>/i,
+    /<title>Restaurant Workforce (&amp;|&) Payroll Software \| Restometry<\/title>/i,
   );
   assert.match(homeHtml, /<meta\b[^>]*name="description"[^>]*content="[^"]*workforce and payroll software for restaurants[^"]*"/i);
   assert.match(homeHtml, /<link\b[^>]*rel="canonical"[^>]*href="https:\/\/restometry\.com"/i);
+  assert.match(homeHtml, /<meta\b[^>]*name="robots"[^>]*content="index, follow"/i);
+  assert.match(homeHtml, /<meta\b[^>]*property="og:site_name"[^>]*content="Restometry"/i);
+  assert.match(homeHtml, /<meta\b[^>]*property="og:locale"[^>]*content="en_PH"/i);
   assert.match(homeHtml, /<meta\b[^>]*property="og:image"/i);
   assert.match(homeHtml, /<link\b[^>]*rel="icon"[^>]*href="\/favicon\.svg"/i);
   assert.match(homeHtml, /<img\b[^>]*alt="Restometry shield logo"/i);
+  assert.match(
+    homeResponse.headers.get("strict-transport-security") ?? "",
+    /max-age=31536000/i,
+  );
+  assert.equal(
+    (homeResponse.headers.get("cache-control") ?? "").includes("no-store"),
+    false,
+    "homepage should be cacheable via ISR instead of no-store",
+  );
 
   const homeH1s = [...homeHtml.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
   assert.equal(homeH1s.length, 1, "homepage should render exactly one h1");
@@ -226,8 +238,29 @@ test("production site serves problem-centric homepage, MCP integration, SQLite a
 
   // Structured data presence
   assert.match(homeHtml, /"@type":"Organization"/);
+  assert.match(homeHtml, /"@id":"https:\/\/restometry\.com\/#organization"/);
   assert.match(homeHtml, /"@type":"WebSite"/);
   assert.match(homeHtml, /"@type":"FAQPage"/);
+
+  function assertSeoMetaLength(route, html) {
+    const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
+    assert.ok(titleMatch, `${route} should have a title`);
+    const title = textContent(titleMatch[1]);
+    assert.ok(title.length <= 62, `${route} title too long (${title.length}): ${title}`);
+    assert.ok(
+      (title.match(/Restometry/g) ?? []).length <= 1,
+      `${route} title repeats brand name: ${title}`,
+    );
+    const descMatch =
+      html.match(/<meta\b[^>]*name="description"[^>]*content="([^"]*)"/i) ??
+      html.match(/<meta\b[^>]*content="([^"]*)"[^>]*name="description"/i);
+    assert.ok(descMatch, `${route} should have a meta description`);
+    const desc = decodeHtmlEntities(descMatch[1]);
+    assert.ok(desc.length <= 160, `${route} description too long (${desc.length}): ${desc}`);
+    return title;
+  }
+
+  assertSeoMetaLength("/", homeHtml);
 
   // 2. Regional SEO landing page
   const seenTitles = new Set();
@@ -235,9 +268,7 @@ test("production site serves problem-centric homepage, MCP integration, SQLite a
     const res = await fetch(`${baseUrl}${route}`);
     assert.equal(res.status, 200, `${route} should return HTTP 200`);
     const html = await res.text();
-    const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
-    assert.ok(titleMatch, `${route} should have a title`);
-    const pageTitle = textContent(titleMatch[1]);
+    const pageTitle = assertSeoMetaLength(route, html);
     assert.equal(seenTitles.has(pageTitle), false, `${route} title must be unique: ${pageTitle}`);
     seenTitles.add(pageTitle);
 
@@ -263,6 +294,9 @@ test("production site serves problem-centric homepage, MCP integration, SQLite a
     const res = await fetch(`${baseUrl}${route}`);
     assert.equal(res.status, 200, `${route} should return HTTP 200`);
     const html = await res.text();
+    const pageTitle = assertSeoMetaLength(route, html);
+    assert.equal(seenTitles.has(pageTitle), false, `${route} title must be unique: ${pageTitle}`);
+    seenTitles.add(pageTitle);
     const h1s = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)];
     assert.equal(h1s.length, 1, `${route} should render exactly one h1`);
     const visible = visibleBodyText(html);
@@ -309,7 +343,9 @@ test("production site serves problem-centric homepage, MCP integration, SQLite a
   assert.equal(firstViewRes.status, 200);
   const firstViewHtml = await firstViewRes.text();
   assert.match(firstViewHtml, /data-article-views="1"/);
+  assertSeoMetaLength(`/articles/${targetSlug}`, firstViewHtml);
   assert.match(firstViewHtml, /"@type":"Article"/);
+  assert.match(firstViewHtml, /"image":\{"@type":"ImageObject","url":"https:\/\/restometry\.com\//);
   assert.match(firstViewHtml, /"@type":"BreadcrumbList"/);
   assert.match(firstViewHtml, /dateTime="2026-12-08"/i);
   const firstArticleVisible = visibleBodyText(firstViewHtml);
@@ -348,20 +384,34 @@ test("production site serves problem-centric homepage, MCP integration, SQLite a
   assert.equal(secondViewRes.status, 200);
   assert.match(await secondViewRes.text(), /data-article-views="2"/);
 
-  // Topic page reflects live SQLite views
+  // Topic page reflects live SQLite views and stays noindex while thin (< 3 articles)
   const topicRes = await fetch(`${baseUrl}/articles/topic/ai-and-automation`);
   assert.equal(topicRes.status, 200);
-  const topicVisible = visibleBodyText(await topicRes.text());
+  const topicHtml = await topicRes.text();
+  assert.match(topicHtml, /<meta\b[^>]*name="robots"[^>]*content="noindex, follow"/i);
+  const topicVisible = visibleBodyText(topicHtml);
   assert.ok(topicVisible.includes("2 views"), "topic archive should display live SQLite view count");
   assert.equal(topicVisible.includes("\u2014"), false, "topic page should have zero em-dashes");
 
   // 5. Sitemap, robots.txt, OG image, static assets, and redirects
-  const [sitemapRes, robotsRes, ogRes, logoRes, faviconRes, redirectRes, solutionsRedirectRes] = await Promise.all([
+  const [
+    sitemapRes,
+    robotsRes,
+    ogRes,
+    logoRes,
+    faviconRes,
+    faviconIcoRes,
+    iconPngRes,
+    redirectRes,
+    solutionsRedirectRes,
+  ] = await Promise.all([
     fetch(`${baseUrl}/sitemap.xml`),
     fetch(`${baseUrl}/robots.txt`),
     fetch(`${baseUrl}/opengraph-image`),
     fetch(`${baseUrl}/restometry-logo.png`),
     fetch(`${baseUrl}/favicon.svg`),
+    fetch(`${baseUrl}/favicon.ico`),
+    fetch(`${baseUrl}/icon.png`),
     fetch(`${baseUrl}/early-access`, { redirect: "manual" }),
     fetch(`${baseUrl}/solutions`, { redirect: "manual" }),
   ]);
@@ -369,13 +419,20 @@ test("production site serves problem-centric homepage, MCP integration, SQLite a
   assert.equal(sitemapRes.status, 200);
   const sitemapXml = await sitemapRes.text();
   assert.equal(sitemapXml.includes("/solutions"), false, "sitemap should not contain removed /solutions routes");
+  assert.ok(sitemapXml.includes("<loc>https://restometry.com</loc>"), "sitemap should include canonical root URL");
   for (const route of [
     ...REGIONAL_ROUTES,
     ...HUB_ROUTES,
     ...ARTICLE_SLUGS.map((slug) => `/articles/${slug}`),
-    ...TOPIC_SLUGS.map((topic) => `/articles/topic/${topic}`),
   ]) {
     assert.ok(sitemapXml.includes(`https://restometry.com${route}`), `sitemap missing ${route}`);
+  }
+  for (const topic of TOPIC_SLUGS) {
+    assert.equal(
+      sitemapXml.includes(`https://restometry.com/articles/topic/${topic}`),
+      false,
+      `thin topic /articles/topic/${topic} should be excluded from sitemap`,
+    );
   }
 
   assert.equal(robotsRes.status, 200);
@@ -393,10 +450,37 @@ test("production site serves problem-centric homepage, MCP integration, SQLite a
   assert.equal(faviconRes.status, 200);
   assert.match(faviconRes.headers.get("content-type") ?? "", /^image\/svg\+xml/i);
 
+  assert.equal(faviconIcoRes.status, 200);
+  assert.match(faviconIcoRes.headers.get("content-type") ?? "", /^image\/x-icon/i);
+
+  assert.equal(iconPngRes.status, 200);
+  assert.match(iconPngRes.headers.get("content-type") ?? "", /^image\/png/i);
+
   assert.ok([301, 307, 308].includes(redirectRes.status));
   assert.match(redirectRes.headers.get("location") ?? "", /\/waitlist$/);
   assert.ok([301, 307, 308].includes(solutionsRedirectRes.status));
   assert.match(solutionsRedirectRes.headers.get("location") ?? "", /\/#before-after$/);
+
+  // www host 301 redirect to apex domain
+  const wwwRedirect = await new Promise((resolve, reject) => {
+    const req = httpRequest(
+      {
+        hostname: "127.0.0.1",
+        port,
+        path: "/waitlist",
+        method: "GET",
+        headers: { Host: "www.restometry.com" },
+      },
+      (res) => {
+        res.resume();
+        resolve({ status: res.statusCode, location: res.headers.location });
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
+  assert.equal(wwwRedirect.status, 301);
+  assert.equal(wwwRedirect.location, "https://restometry.com/waitlist");
 
   // 6. Waitlist API validation, spam protection, persistence, and duplicate prevention
   const invalidRes = await fetch(`${baseUrl}/api/waitlist`, {

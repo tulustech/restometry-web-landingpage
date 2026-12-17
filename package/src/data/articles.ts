@@ -27,6 +27,7 @@ export interface ArticleSection {
 export interface Article {
   slug: string;
   title: string;
+  seoTitle?: string;
   description: string;
   excerpt: string;
   authorId: string;
@@ -104,8 +105,9 @@ export const ARTICLES: ReadonlyArray<Article> = [
   {
     slug: "why-restaurant-labor-cost-leaks-between-schedules-and-payroll",
     title: "Why Restaurant Labor Costs Leak Between Weekly Schedules and Payroll Cutoff",
+    seoTitle: "Why Restaurant Labor Costs Leak Before Payroll",
     description:
-      "Most restaurant labor overruns do not happen from one bad decision. They accumulate quietly in the gap between Excel schedules, store time logs, and cutoff payroll preparation.",
+      "Restaurant labor overruns accumulate quietly between Excel rosters, store time logs, and payroll cutoffs. Learn where leaks happen and how to close them.",
     excerpt:
       "When weekly rosters, biometric logs, and payroll sheets sit in separate files, unplanned overtime and branch imbalances stay invisible until payroll has already left the bank.",
     authorId: "nexo-conneqly",
@@ -155,8 +157,9 @@ export const ARTICLES: ReadonlyArray<Article> = [
   {
     slug: "philippine-restaurant-payroll-and-service-charge-challenges",
     title: "Preparing Philippine Restaurant Payroll and Service Charge Without Spreadsheet Fire Drills",
+    seoTitle: "Philippine Restaurant Payroll & Service Charge",
     description:
-      "A practical breakdown of why semi-monthly cutoffs, holiday pay layers, cross-branch relievers, and service charge pools overwhelm Philippine restaurant HR teams, and what a calmer cutoff workflow looks like.",
+      "Why semi-monthly cutoffs, holiday pay, cross-branch relievers, and service charge pools overwhelm Philippine restaurant HR teams, and how to fix them.",
     excerpt:
       "Every 15th and 30th, Philippine restaurant payroll teams face the same crunch: cleaning store time logs, checking holiday multipliers, and defending manual service charge sheets.",
     authorId: "nexo-conneqly",
@@ -206,8 +209,9 @@ export const ARTICLES: ReadonlyArray<Article> = [
   {
     slug: "mcp-and-telegram-agents-for-restaurant-operations",
     title: "Why Restaurant Workforce Software Should Be MCP-Ready for AI Agents and Telegram Bots",
+    seoTitle: "MCP & Telegram Bots for Restaurant Operations",
     description:
-      "Restaurant owners do not run their business from a desk. Learn how Model Context Protocol (MCP) enables approved AI agents and Telegram bots to surface live staffing, overtime, and branch labor insights safely.",
+      "Learn how Model Context Protocol (MCP) lets approved AI agents and Telegram bots surface live restaurant staffing, overtime, and labor insights safely.",
     excerpt:
       "Between supplier deliveries and dinner service, nobody wants another dashboard to log into. Making Restometry MCP-ready brings permission-scoped operational answers straight into Telegram and internal AI agents.",
     authorId: "nexo-conneqly",
@@ -268,8 +272,24 @@ export function getArticleAuthor(authorId?: string): ArticleAuthor {
   return ARTICLE_AUTHORS[DEFAULT_ARTICLE_AUTHOR_ID];
 }
 
+export const MIN_INDEXABLE_TOPIC_ARTICLES = 3;
+
 export function getArticlesByTopic(topicSlug: string): ReadonlyArray<Article> {
   return ARTICLES.filter((article) => article.topicSlugs.includes(topicSlug));
+}
+
+export function isIndexableTopic(topicSlug: string): boolean {
+  return getArticlesByTopic(topicSlug).length >= MIN_INDEXABLE_TOPIC_ARTICLES;
+}
+
+export function getLatestArticleUpdatedAt(
+  articles: ReadonlyArray<Article> = ARTICLES,
+): Date {
+  const latestTimestamp = articles.reduce((latest, article) => {
+    const parsed = Date.parse(article.updatedAt);
+    return Number.isFinite(parsed) && parsed > latest ? parsed : latest;
+  }, 0);
+  return new Date(latestTimestamp || Date.parse("2026-12-10T00:00:00.000Z"));
 }
 
 export function formatArticleDate(isoDate: string): string {
