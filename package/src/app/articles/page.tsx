@@ -5,12 +5,12 @@ import { ARTICLES } from "@/data/articles";
 import { getAllArticleViews } from "@/lib/article-views-db";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Restaurant Workforce, Payroll & Operations Articles",
+  title: "Restaurant Workforce & Payroll Guides",
   description:
-    "Operator guides on solving restaurant labor cost leakage, Philippine payroll and service charge preparation, multi-branch staffing, and Telegram/AI assistant workflows.",
+    "Operator guides on stopping restaurant labor leakage, Philippine payroll and service charge prep, multi-branch staffing, and Telegram/AI workflows.",
   path: "/articles",
   keywords: [
     "restaurant workforce management articles",

@@ -34,16 +34,17 @@ import {
   buildFaqJsonLd,
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
+  SITE_NAME,
 } from "@/lib/site";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Restaurant Workforce & Payroll Management Software | Restometry",
+    absolute: "Restaurant Workforce & Payroll Software | Restometry",
   },
   description:
-    "Restometry is building workforce and payroll software for restaurants. Solve scheduling chaos, attendance leaks, service charge friction, and blind labor costs, with Telegram and AI assistant support. Join the waitlist.",
+    "Restometry is building workforce and payroll software for restaurants. Simplify scheduling, attendance, service charge, and labor costs. Join the waitlist.",
   keywords: [
     "restaurant payroll software",
     "payroll software for restaurants",
@@ -59,16 +60,22 @@ export const metadata: Metadata = {
   alternates: {
     canonical: buildCanonicalUrl("/"),
   },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
     type: "website",
-    title: "Restaurant Workforce & Payroll Management Software | Restometry",
+    siteName: SITE_NAME,
+    locale: "en_PH",
+    title: "Restaurant Workforce & Payroll Software | Restometry",
     description:
-      "Restometry is building workforce and payroll software for restaurants. Solve scheduling chaos, attendance leaks, service charge friction, and blind labor costs. Join the waitlist.",
+      "Restometry is building workforce and payroll software for restaurants. Simplify scheduling, attendance, service charge, and labor costs. Join the waitlist.",
     url: buildCanonicalUrl("/"),
   },
   twitter: {
     card: "summary_large_image",
-    title: "Restaurant Workforce & Payroll Management Software | Restometry",
+    title: "Restaurant Workforce & Payroll Software | Restometry",
     description:
       "Workforce & Payroll. Built for Restaurants. Built to connect with Telegram bots and AI assistants. Join the waitlist.",
   },

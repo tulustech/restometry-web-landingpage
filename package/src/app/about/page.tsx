@@ -5,35 +5,16 @@ import foundingTeamBriefingImg from "@/assets/founding-team-briefing.jpg";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { TrackedLink } from "@/components/TrackedLink";
-import { buildBreadcrumbJsonLd, buildPageMetadata, getSiteUrl } from "@/lib/site";
+import { buildBreadcrumbJsonLd, buildOrganizationJsonLd, buildPageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "About Restometry | Built & Run by Conneqly",
+  title: "About Us, Marco Mejia & Conneqly",
   description:
-    "Learn about Restometry, founded by Marco Mejia of Conneqly (conneqly.com) to help restaurants care for their people while taking control of labor costs.",
+    "Learn about Restometry, founded by Marco Mejia of Conneqly (conneqly.com) to help restaurants care for their people while controlling labor costs.",
   path: "/about",
 });
 
 export default function AboutPage() {
-  const siteUrl = getSiteUrl();
-  const aboutOrganizationJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: "Restometry",
-    url: siteUrl,
-    founder: {
-      "@type": "Person",
-      name: "Marco Mejia",
-      image: `${siteUrl}/assets/marco-mejia.webp`,
-    },
-    parentOrganization: {
-      "@type": "Organization",
-      name: "Conneqly",
-      url: "https://conneqly.com",
-      logo: `${siteUrl}/assets/conneqly-logo-mark.webp`,
-    },
-  };
-
   return (
     <main id="main-content">
       <JsonLd
@@ -42,7 +23,7 @@ export default function AboutPage() {
           { name: "About", path: "/about" },
         ])}
       />
-      <JsonLd data={aboutOrganizationJsonLd} />
+      <JsonLd data={buildOrganizationJsonLd()} />
 
       <section className="hero-ledger-surface border-b border-[var(--border-hairline)]">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">

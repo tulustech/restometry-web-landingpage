@@ -75,12 +75,29 @@ export function buildOrganizationJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": `${siteUrl}/#organization`,
     name: SITE_NAME,
-    url: siteUrl,
-    logo: `${siteUrl}/restometry-logo.png`,
+    url: buildCanonicalUrl("/"),
+    logo: {
+      "@type": "ImageObject",
+      url: `${siteUrl}/restometry-logo.png`,
+      width: 2000,
+      height: 2000,
+    },
     description:
       "Restometry is building workforce and payroll management software specifically for restaurants, multi-branch operators, and food and beverage groups.",
     areaServed: ["PH", "Worldwide"],
+    founder: {
+      "@type": "Person",
+      name: "Marco Mejia",
+      image: `${siteUrl}/assets/marco-mejia.webp`,
+    },
+    parentOrganization: {
+      "@type": "Organization",
+      name: "Conneqly",
+      url: "https://conneqly.com",
+      logo: `${siteUrl}/assets/conneqly-logo-mark.webp`,
+    },
   };
 }
 
@@ -89,10 +106,14 @@ export function buildWebSiteJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": `${siteUrl}/#website`,
     name: SITE_NAME,
-    url: siteUrl,
+    url: buildCanonicalUrl("/"),
     description:
       "Workforce and payroll management platform in development for restaurants.",
+    publisher: {
+      "@id": `${siteUrl}/#organization`,
+    },
   };
 }
 
@@ -132,6 +153,9 @@ export function buildArticleJsonLd({
   slug,
   title,
   description,
+  imageUrl,
+  imageWidth,
+  imageHeight,
   authorName,
   authorUrl,
   authorImage,
@@ -143,6 +167,9 @@ export function buildArticleJsonLd({
   slug: string;
   title: string;
   description: string;
+  imageUrl: string;
+  imageWidth?: number;
+  imageHeight?: number;
   authorName: string;
   authorUrl: string;
   authorImage: string;
@@ -159,6 +186,12 @@ export function buildArticleJsonLd({
     "@type": "Article",
     headline: title,
     description,
+    image: {
+      "@type": "ImageObject",
+      url: buildCanonicalUrl(imageUrl),
+      ...(imageWidth ? { width: imageWidth } : {}),
+      ...(imageHeight ? { height: imageHeight } : {}),
+    },
     url: articleUrl,
     mainEntityOfPage: {
       "@type": "WebPage",
@@ -176,8 +209,9 @@ export function buildArticleJsonLd({
     },
     publisher: {
       "@type": "Organization",
+      "@id": `${siteUrl}/#organization`,
       name: SITE_NAME,
-      url: siteUrl,
+      url: buildCanonicalUrl("/"),
       logo: {
         "@type": "ImageObject",
         url: `${siteUrl}/restometry-logo.png`,

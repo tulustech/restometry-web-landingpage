@@ -7,9 +7,9 @@ import { TrackedLink } from "@/components/TrackedLink";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Who Restometry Is Built For | Restaurant Owners, Groups & HR Teams",
+  title: "Built for Restaurant Owners, Groups & HR Teams",
   description:
-    "Restometry is designed for multi-branch restaurant owners, restaurant groups, franchise operators, QSR and full-service brands, operations directors, and HR/payroll managers.",
+    "Designed for multi-branch restaurant owners, franchise operators, QSR and full-service groups, operations directors, and HR/payroll managers.",
   path: "/who-its-for",
   keywords: [
     "multi-branch restaurant payroll",

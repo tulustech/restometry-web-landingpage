@@ -38,14 +38,17 @@ const sourceSerif = Source_Serif_4({
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
-    default: "Restaurant Workforce & Payroll Management Software | Restometry",
+    default: "Restaurant Workforce & Payroll Software | Restometry",
     template: "%s | Restometry",
   },
   description:
-    "Restometry is building workforce and payroll management software for restaurants. Simplify staff scheduling, attendance, service charge distribution, and labor cost management. Join the waitlist.",
+    "Restometry is building workforce and payroll software for restaurants. Simplify scheduling, attendance, service charge, and labor costs. Join the waitlist.",
   applicationName: SITE_NAME,
   icons: {
-    icon: "/favicon.svg",
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/icon.png", type: "image/png", sizes: "96x96" },
+    ],
     apple: "/restometry-logo.png",
   },
   openGraph: {

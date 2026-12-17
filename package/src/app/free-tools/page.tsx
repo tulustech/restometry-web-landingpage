@@ -8,9 +8,9 @@ import { PLANNED_FREE_TOOLS } from "@/data/free-tools";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Free Restaurant Labor & Payroll Calculators (Upcoming)",
+  title: "Free Restaurant Labor & Payroll Calculators",
   description:
-    "Explore Restometry's upcoming free calculators for restaurant owners: labor cost, manpower requirements, service charge distribution, overtime, payroll, and prime cost.",
+    "Explore upcoming free calculators for restaurant owners: labor cost, manpower planning, service charge distribution, overtime, payroll, and prime cost.",
   path: "/free-tools",
   keywords: [
     "restaurant labor cost calculator",

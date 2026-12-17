@@ -7,9 +7,9 @@ import { FOUNDING_PROGRAM_BENEFITS } from "@/data/homepage";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Join the Waitlist | Restometry Founding Restaurant Program",
+  title: "Join the Waitlist & Founding Restaurant Program",
   description:
-    "Join the Restometry waitlist. Help shape workforce and payroll software built for restaurants and receive priority founding client access and preferential launch pricing.",
+    "Join the Restometry waitlist to shape restaurant workforce and payroll software and get priority founding client access and preferential launch pricing.",
   path: "/waitlist",
 });
 

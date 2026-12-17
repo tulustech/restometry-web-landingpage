@@ -9,7 +9,7 @@ import { buildBreadcrumbJsonLd, buildFaqJsonLd, buildPageMetadata } from "@/lib/
 export const metadata: Metadata = buildPageMetadata({
   title: "Restaurant Payroll Software Philippines",
   description:
-    "Restometry is building workforce and payroll software prioritized for Philippine restaurants: calmer semi-monthly cutoffs, holiday pay, attendance consolidation, and transparent service charge distribution.",
+    "Workforce and payroll software built for Philippine restaurants: calmer semi-monthly cutoffs, holiday pay, attendance tracking, and service charge pools.",
   path: "/restaurant-payroll-software-philippines",
   keywords: [
     "restaurant payroll software Philippines",
